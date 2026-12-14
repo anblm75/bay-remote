@@ -35,7 +35,7 @@ class Keys(unittest.TestCase):
             self.assertTrue(ipad_input.key_allowed(str(n)))
 
     def test_nothing_else_is(self):
-        for k, ctrl, shift in (("d", False, False), ("m", False, False), ("q", True, False),
+        for k, ctrl, shift in (("x", False, False), ("l", False, False), ("m", False, False), ("q", True, False),
                                ("f4", False, False), ("delete", False, False), ("T", False, False),
                                ("t", False, True), ("cmd", False, False), ("hello", False, False),
                                ("", False, False), (None, False, False), (["t"], False, False)):

@@ -1,0 +1,118 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Friendly green theme for the iPad remote — matches bay-scoreboard's theme.css.
+   Loaded after the page's own <style>, so it only overrides. Delete the
+   <link rel="stylesheet" href="/ipad-theme.css"> line in ipad.html for the stock look.
+   Font: Lexend (SIL OFL 1.1, see fonts/OFL-Lexend.txt), served locally.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+@font-face { font-family: 'Lexend'; font-weight: 100 900; font-display: swap; src: url(/fonts/lexend.woff2) format('woff2'); }
+
+:root {
+  --bg:      #123a2b;
+  --bg2:     #19493a;
+  --bg3:     #205543;
+  --border:  #2a6451;
+  --text:    #f7faf6;
+  --text2:   #d3e4da;
+  --text3:   #a3c2b2;
+  --green:   #7eeab4;  --green-d: #1f5a40;
+  --blue:    #f5c95c;  --blue-d:  #4b4320;   /* the page's "blue" buttons take the sun yellow */
+  --amber:   #ffb057;  --amber-d: #4d3416;
+  --red:     #ff8a7d;  --red-d:   #5a1f1c;
+  --r:       16px;
+  --gap:     10px;
+  --paper:   #ffffff;
+  --paper2:  #f1f6f2;
+  --ink:     #163a2c;
+  --ink2:    #4d6b5d;
+}
+
+html, body {
+  font-family: 'Lexend', -apple-system, system-ui, sans-serif;
+  background: radial-gradient(1200px 700px at 50% -15%, #1c5040 0%, transparent 70%), var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+button { font-family: inherit; }
+
+/* Plain words, not shouty labels */
+.section-label, .pi-lab, .rc .t, .tab-btn { text-transform: none !important; letter-spacing: 0 !important; }
+.section-label { font-size: 14px; font-weight: 600; color: var(--text2); padding: 6px 2px 2px; }
+.pi-lab { font-size: 13px; font-weight: 500; color: var(--text3); }
+
+/* Buttons: soft, no hard outlines, a gentle lift */
+.btn, .mbtn, .aim-btn {
+  border: none !important;
+  border-radius: var(--r);
+  background: var(--bg3);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.btn { font-size: 18px; }
+.mbtn { font-size: 16px; }
+.btn .sub, .mbtn .sub { font-size: 12px; font-weight: 400; color: var(--text3); }
+.btn:active, .mbtn:active { opacity: .7; transform: scale(.97); }
+.mbtn.dim { box-shadow: none; }
+.mbtn.arrow { font-size: 30px; background: var(--bg2); }
+
+/* Coloured buttons: filled, with dark text for the light colours */
+.btn.green, .mbtn.green, .aim-center.green { background: var(--green); color: var(--ink); }
+.btn.blue,  .mbtn.blue  { background: var(--blue);  color: #2b2205; }
+.btn.amber, .mbtn.amber { background: var(--amber); color: #2e1a04; }
+.btn.red,   .mbtn.red   { background: #d0342c; color: #fff; }
+.btn.blue .sub, .btn.green .sub, .mbtn.blue .sub, .mbtn.green .sub { color: rgba(0,0,0,.55); }
+
+/* Info cards along the top */
+#map-head, .ph-line, .map-pill, .pi, #status-bar, #dtp-pill {
+  background: var(--bg2); border-radius: var(--r); box-shadow: 0 2px 6px rgba(0,0,0,.15);
+}
+#map-lie { color: var(--green); font-weight: 600; }
+#map-dtp, .ph-line, .map-pill, .pi-val { font-weight: 600; }
+#conn-dot.live { background: #7eeab4; }
+
+/* Tab bar: pills, the open one white */
+#tab-bar { gap: 8px; padding-top: 4px; }
+.tab-btn {
+  height: 56px; border: none !important; border-radius: 999px;
+  background: var(--bg2); color: var(--text2);
+  font-size: 17px; font-weight: 600;
+}
+.tab-btn.active { background: var(--paper); color: var(--ink); }
+
+/* Map and rangefinder frames */
+#map-container, .hz-cell { border-radius: var(--r); }
+#rf-overlay { background: var(--bg) !important; }
+#rf-header { font-weight: 600; }
+#rf-done { border-radius: 999px !important; background: var(--paper) !important; color: var(--ink) !important; border: none !important; font-weight: 600; }
+
+/* Score tab: a white card like the scoreboard */
+#panel-score > div { background: var(--paper); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+#scorecard-table { color: var(--ink); }
+#scorecard-table th { background: var(--paper2); color: var(--ink2); text-transform: none; letter-spacing: 0; font-weight: 600; }
+#scorecard-table td { color: var(--ink); border-bottom-color: #dfe9e2 !important; }
+#scorecard-table td.player-col, #scorecard-table td.total-col { color: var(--ink); }
+#scorecard-table .eagle  { background: #d0342c; color: #fff; border-radius: 50%; }
+#scorecard-table .birdie { background: #fde4e1; color: #d0342c; box-shadow: inset 0 0 0 2px #d0342c; border-radius: 50%; }
+#scorecard-table .bogey  { background: #e9f1ec; color: var(--ink); border-radius: 6px; }
+#scorecard-table .dbl    { background: var(--ink); color: #fff; border-radius: 6px; }
+#scorecard-table .playing { color: var(--ink2); }
+
+/* Relief view: option cards */
+.rc { border: none !important; background: var(--bg3); box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.rc .n { background: var(--bg2); border: none; font-weight: 700; }
+.rc .t { font-weight: 700; }
+.rc.sel { background: var(--paper); color: var(--ink); }
+.rc.sel .n { background: var(--blue); color: #2b2205; }
+.rc .pen.red { background: #d0342c; }
+.rc .pen.green { background: #1f7a52; }
+#hz-go { border-radius: 18px; background: #2f80ed; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.3); }  /* GSPro's own button is blue */
+
+/* Play column: sized so every control, Club included, fits on an iPad held sideways
+   without scrolling (1180x820 and up) */
+@media (orientation: landscape) {
+  #play-right { gap: 5px; }
+  #play-head { gap: 5px; }
+  .ph-line, .map-pill { font-size: 16px; padding: 4px 10px; }
+  #play-right .section-label { font-size: 13px; padding: 2px 2px 0; }
+  #play-right .mbtn { height: 50px; }
+  #play-right .mbtn.wide { height: 42px; }
+}

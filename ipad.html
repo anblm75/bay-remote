@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GSPro Remote</title>
+<meta name="theme-color" content="#123a2b">
 <style>
 :root {
   --bg:      #0d0d0d;
@@ -407,6 +408,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .oc-cell.wanted .oc-label { color: var(--blue); }
 @keyframes oc-pulse { 50% { box-shadow: 0 0 0 4px var(--blue-d); } }
 </style>
+<link rel="stylesheet" href="/ipad-theme.css">
 </head>
 <body>
 <div id="app">
@@ -433,8 +435,9 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
           </div>
           <div id="map-touch-layer"></div>
         </div>
-        <div id="map-zoom" class="btn-grid btn-grid-2">
+        <div id="map-zoom" class="btn-grid btn-grid-3">
           <button class="mbtn" onclick="key('q')">Zoom In  +</button>
+          <button class="mbtn" onclick="key('s')">Expand Map</button>
           <button class="mbtn" onclick="key('w')">Zoom Out −</button>
         </div>
       </div>
@@ -605,8 +608,23 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       <div class="section-label">Info</div>
       <div class="btn-grid btn-grid-2">
         <button class="btn"  onclick="key('g')">Green Grid</button>
+        <button class="btn"  onclick="key('d')">Green Dots</button>
         <button class="btn"  onclick="key('p')">Pin Info</button>
         <button class="btn"  onclick="key('space')">Playback Speed</button>
+      </div>
+
+      <div class="section-label">Camera</div>
+      <div class="btn-grid btn-grid-2">
+        <button class="btn"  onclick="key('6')">Fly to Ball</button>
+        <button class="btn"  onclick="key('b')">See Through<span class="sub">hides what blocks the view</span></button>
+        <button class="btn"  onclick="key('f5')">Free Look<span class="sub">fly with the Aim arrows; tap again to stop</span></button>
+      </div>
+
+      <div class="section-label">Practice (on-course practice mode only)</div>
+      <div class="btn-grid btn-grid-3">
+        <button class="btn"  onclick="key('9')">◀ Prev Hole</button>
+        <button class="btn"  onclick="key('8')">Go to Ball</button>
+        <button class="btn"  onclick="key('0')">Next Hole ▶</button>
       </div>
     </div>
 
@@ -614,11 +632,11 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 
   <!-- Tab bar -->
   <div id="tab-bar">
-    <button class="tab-btn active" id="tab-play"  onclick="switchTab('play')">PLAY</button>
-    <button class="tab-btn"        id="tab-ui"    onclick="switchTab('ui')">RELIEF</button>
-    <button class="tab-btn"        id="tab-score" onclick="switchTab('score')">SCORE</button>
-    <button class="tab-btn"        id="tab-floor" onclick="switchTab('floor')">FLOOR</button>
-    <button class="tab-btn"        id="tab-more"  onclick="switchTab('more')">MORE</button>
+    <button class="tab-btn active" id="tab-play"  onclick="switchTab('play')">Play</button>
+    <button class="tab-btn"        id="tab-ui"    onclick="switchTab('ui')">Relief</button>
+    <button class="tab-btn"        id="tab-score" onclick="switchTab('score')">Score</button>
+    <button class="tab-btn"        id="tab-floor" onclick="switchTab('floor')">Floor</button>
+    <button class="tab-btn"        id="tab-more"  onclick="switchTab('more')">More</button>
   </div>
 
 </div>
@@ -626,7 +644,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 <!-- Rate-limit warning overlay -->
 <div id="rate-warn" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.88);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px">
   <div style="font-size:48px;line-height:1">🛑</div>
-  <div style="font-size:24px;font-weight:800;color:#ef4444;letter-spacing:.02em">INPUT PAUSED</div>
+  <div style="font-size:24px;font-weight:800;color:#ef4444;letter-spacing:.02em">Input paused</div>
   <div style="font-size:14px;color:#999;max-width:260px">Too many inputs detected. Releasing all controls — will resume automatically.</div>
 </div>
 

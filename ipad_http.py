@@ -15,7 +15,11 @@ from urllib.parse import urlparse
 import ipad_config as cfg
 import webguard
 
-PAGE = Path(__file__).resolve().parent / "ipad.html"
+HERE = Path(__file__).resolve().parent
+PAGE = HERE / "ipad.html"
+# The custom look, over the page's own styles, and its font (SIL OFL, web/fonts/OFL-Lexend.txt)
+ASSETS = {"/ipad-theme.css": ("web/ipad-theme.css", "text/css; charset=utf-8"),
+          "/fonts/lexend.woff2": ("web/fonts/lexend.woff2", "font/woff2")}
 HEALTH = lambda: {"ok": True}          # replaced by ipad_server
 
 
@@ -51,6 +55,15 @@ class Handler(webguard.Guard, BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(html)))
             self.end_headers()
             self.wfile.write(html)
+        elif path in ASSETS:
+            name, ctype = ASSETS[path]
+            body = (HERE / name).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-cache" if name.endswith(".css") else "public, max-age=3600")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif path == "/config":
             self._json(client_config())
         elif path == "/health":

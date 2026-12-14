@@ -7,8 +7,8 @@ Standard library only.
 import math
 
 KEYS = frozenset((
-    "a b c e f g h i j k n o p q r t u v w y 5 - = "
-    "up down left right enter backspace esc space tab f1 f3 f11 "
+    "a b c d e f g h i j k n o p q r s t u v w y 0 5 - = "
+    "up down left right enter backspace esc space tab f1 f3 f5 f11 "
     "1 2 3 4 6 7 8 9"          # the relief view's option cards, numbered in order
 ).split())
 CTRL_KEYS = frozenset(("m",))  # Mulligan, the only key sent with a modifier
