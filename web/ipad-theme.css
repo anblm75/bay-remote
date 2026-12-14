@@ -106,13 +106,6 @@ button { font-family: inherit; }
 .rc .pen.green { background: #1f7a52; }
 #hz-go { border-radius: 18px; background: #2f80ed; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.3); }  /* GSPro's own button is blue */
 
-/* Play column: sized so every control, Club included, fits on an iPad held sideways
-   without scrolling (1180x820 and up) */
-@media (orientation: landscape) {
-  #play-right { gap: 5px; }
-  #play-head { gap: 5px; }
-  .ph-line, .map-pill { font-size: 16px; padding: 4px 10px; }
-  #play-right .section-label { font-size: 13px; padding: 2px 2px 0; }
-  #play-right .mbtn { height: 50px; }
-  #play-right .mbtn.wide { height: 42px; }
-}
+#pad-info { box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+#pad-info .pi-item.strong { font-weight: 600; }
+#pad .mbtn { font-weight: 600; }
