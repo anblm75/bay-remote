@@ -28,7 +28,8 @@ def client_config() -> dict:
     the addresses from the host it was opened on, so it works from the iPad."""
     return {"ws_port": cfg.get("server.ws_port"),
             "api_port": cfg.get("api.port"),
-            "floor_port": cfg.get("floor.port")}
+            "floor_port": cfg.get("floor.port"),
+            "scoreboard_port": cfg.get("scoreboard.port", 7485)}
 
 
 class Handler(webguard.Guard, BaseHTTPRequestHandler):

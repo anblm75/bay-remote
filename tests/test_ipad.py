@@ -53,7 +53,7 @@ class Http(unittest.TestCase):
 
     def test_config_gives_the_page_every_port_it_needs(self):
         c = json.loads(self.get("/config").read())
-        self.assertEqual(c, {"ws_port": 8765, "api_port": 7486, "floor_port": 7483})
+        self.assertEqual(c, {"ws_port": 8765, "api_port": 7486, "floor_port": 7483, "scoreboard_port": 7485})
 
     def test_page_never_assumes_localhost_or_same_origin_data(self):
         html = self.get("/").read().decode()

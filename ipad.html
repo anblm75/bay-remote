@@ -616,6 +616,15 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     <!-- FLOOR panel: what the floor projection shows. Held by bay-floor, so every
          iPad and the cast tab agree; the projection follows within ~2 s. -->
     <div class="panel" id="panel-floor">
+      <!-- Play / Range: held by bay-scoreboard (/mode). Range puts practice stats on the floor and
+           the swing camera on the TV; Play is the round as always. -->
+      <div class="section-label">Mode</div>
+      <div class="btn-grid btn-grid-3">
+        <button class="btn mode-opt" data-val="play"  onclick="setMode('play')">Play</button>
+        <button class="btn mode-opt" data-val="range" onclick="setMode('range')">Range</button>
+        <button class="btn" id="range-new" onclick="newRangeSession()" title="Start the range averages again">New range session</button>
+      </div>
+
       <div class="section-label">Shot info</div>
       <div class="btn-grid btn-grid-2" id="floor-layouts"></div>
 
@@ -868,6 +877,7 @@ async function refreshRound() {
     fetch(FLOOR_BASE + '/state').then(r => r.json()).catch(() => null),
   ]);
   showFloor(floor);
+  fetch(SCOREBOARD_BASE + '/mode').then(r => r.json()).then(m => showMode(m.mode)).catch(() => {});
   if (card) scoreData = card;          // a failed request keeps this round's last card
   if (lastState) updateState(lastState);
   if (activeTab === 'score') renderScoreboard();
@@ -892,6 +902,28 @@ async function setFloor(key, val) {
     await fetch(FLOOR_BASE + '/state', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                          body: JSON.stringify({ [key]: val }) });
   } catch { /* the next poll shows what the server holds */ }
+}
+// Play / Range (FLOOR tab): held by bay-scoreboard, which the floor page and the TV tab poll.
+let SCOREBOARD_BASE = `${location.protocol}//${location.hostname}:7485`;
+let bayMode = null;
+function showMode(mode) {
+  bayMode = mode;
+  document.querySelectorAll('.mode-opt').forEach(b => b.classList.toggle('green', b.dataset.val === mode));
+}
+async function setMode(mode) {
+  showMode(mode);
+  try {
+    await fetch(SCOREBOARD_BASE + '/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                             body: JSON.stringify({ mode }) });
+  } catch { /* the next poll shows what the server holds */ }
+}
+async function newRangeSession() {
+  const b = document.getElementById('range-new');
+  try {
+    await fetch(SCOREBOARD_BASE + '/range/session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                      body: JSON.stringify({ action: 'new' }) });
+    b.textContent = 'Started'; setTimeout(() => { b.textContent = 'New range session'; }, 1500);
+  } catch { /* nothing to undo */ }
 }
 function buildFloorLayouts(floor) {
   const box = document.getElementById('floor-layouts');
@@ -1348,6 +1380,7 @@ fetch('/config', { cache: 'no-store' })
     WS_URL = `ws://${location.hostname}:${cfg.ws_port}/`;
     API = `${location.protocol}//${location.hostname}:${cfg.api_port}`;
     FLOOR_BASE = `${location.protocol}//${location.hostname}:${cfg.floor_port}`;
+    if (cfg.scoreboard_port) SCOREBOARD_BASE = `${location.protocol}//${location.hostname}:${cfg.scoreboard_port}`;
     // the layouts the FLOOR tab offers come from the floor service
     fetch(FLOOR_BASE + '/config', { cache: 'no-store' }).then(r => r.json())
       .then(f => buildFloorLayouts(f.floor)).catch(() => {});
