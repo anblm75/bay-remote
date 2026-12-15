@@ -20,6 +20,11 @@ port = 7486
 # bay-floor on this PC, for the FLOOR tab. Keep equal to its [server] port.
 port = 7483
 
+[scoreboard]
+# bay-scoreboard on this PC: the FLOOR tab's Play / Range switch is held there. Keep equal to its
+# [server] port.
+port = 7485
+
 [screen]
 # GSPro's window title, for finding it to focus it before a keystroke.
 gspro_window_title = "GSPro"
