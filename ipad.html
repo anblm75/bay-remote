@@ -648,6 +648,54 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       </div>
     </div>
 
+    <!-- CAMERA panel: what the TV's swing replay shows. Held by the swing camera
+         (bay-scoreboard swingcam_server.py, /api/view), so every iPad and the TV agree;
+         the TV follows within ~1 s. -->
+    <div class="panel" id="panel-camera">
+      <div id="cam-status" class="section-label">Swing camera: connecting…</div>
+
+      <div class="section-label">Show on the TV</div>
+      <div class="btn-grid btn-grid-3">
+        <button class="btn view-opt" data-key="mode" data-val="replay" onclick="setView('mode', 'replay')">Newest swing</button>
+        <button class="btn view-opt" data-key="mode" data-val="delay"  onclick="setView('mode', 'delay')">Delayed live</button>
+        <button class="btn view-opt" data-key="mode" data-val="live"   onclick="setView('mode', 'live')">Live</button>
+      </div>
+
+      <div class="section-label">Delay (seconds behind)</div>
+      <div class="btn-grid btn-grid-4">
+        <button class="btn view-opt" data-key="delay_seconds" data-val="2" onclick="setView('delay_seconds', 2)">2 s</button>
+        <button class="btn view-opt" data-key="delay_seconds" data-val="3" onclick="setView('delay_seconds', 3)">3 s</button>
+        <button class="btn view-opt" data-key="delay_seconds" data-val="5" onclick="setView('delay_seconds', 5)">5 s</button>
+        <button class="btn view-opt" data-key="delay_seconds" data-val="8" onclick="setView('delay_seconds', 8)">8 s</button>
+      </div>
+
+      <div class="section-label">Replay speed</div>
+      <div class="btn-grid btn-grid-4">
+        <button class="btn view-opt" data-key="speed" data-val="0.125" onclick="setView('speed', 0.125)">&#8539;</button>
+        <button class="btn view-opt" data-key="speed" data-val="0.25"  onclick="setView('speed', 0.25)">&frac14;</button>
+        <button class="btn view-opt" data-key="speed" data-val="0.5"   onclick="setView('speed', 0.5)">&frac12;</button>
+        <button class="btn view-opt" data-key="speed" data-val="1"     onclick="setView('speed', 1)">Full speed</button>
+      </div>
+
+      <div class="section-label">Overlays (tap to turn on or off)</div>
+      <div class="btn-grid btn-grid-3">
+        <button class="btn view-tog" data-key="skeleton" onclick="toggleView('skeleton')">Skeleton</button>
+        <button class="btn view-tog" data-key="grid"     onclick="toggleView('grid')">Grid</button>
+        <button class="btn view-tog" data-key="drawings" onclick="toggleView('drawings')">Drawings</button>
+        <button class="btn view-tog" data-key="tempo"    onclick="toggleView('tempo')">Tempo</button>
+        <button class="btn view-tog" data-key="ghost"    onclick="toggleView('ghost')">Ghost of reference</button>
+        <button class="btn" id="cam-ghost-op" onclick="cycleGhost()">Ghost 50%</button>
+      </div>
+
+      <div class="section-label">Newest swing</div>
+      <div class="btn-grid btn-grid-4">
+        <button class="btn" id="cam-fav" onclick="favLatest()">&#9734; Favorite</button>
+        <button class="btn" id="cam-ref" onclick="refLatest()">Make reference</button>
+        <button class="btn" id="cam-cap" onclick="captureNow()">Save a clip now</button>
+        <a class="btn" id="cam-open" href="/replay" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center;justify-content:center">Open replay page</a>
+      </div>
+    </div>
+
   </div>
 
   <!-- Tab bar -->
@@ -656,6 +704,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     <button class="tab-btn"        id="tab-ui"    onclick="switchTab('ui')">Relief</button>
     <button class="tab-btn"        id="tab-score" onclick="switchTab('score')">Score</button>
     <button class="tab-btn"        id="tab-floor" onclick="switchTab('floor')">Floor</button>
+    <button class="tab-btn"        id="tab-camera" onclick="switchTab('camera')">Camera</button>
   </div>
 
 </div>
@@ -925,6 +974,71 @@ async function newRangeSession() {
     b.textContent = 'Started'; setTimeout(() => { b.textContent = 'New range session'; }, 1500);
   } catch { /* nothing to undo */ }
 }
+// Swing camera (CAMERA tab): what the TV's replay shows is held by the swing camera
+// service (bay-scoreboard swingcam_server.py, /api/view), which /replay?tv polls.
+let SWINGCAM_BASE = `${location.protocol}//${location.hostname}:7487`;
+let camView = {}, camLatest = null, camReference = null;
+const GHOST_STEPS = [0.25, 0.5, 0.75];
+document.getElementById('cam-open').href = SCOREBOARD_BASE + '/replay';
+function showCam(st) {
+  const label = document.getElementById('cam-status');
+  if (!st) { label.textContent = 'Swing camera: not running'; return; }
+  camView = st.view || camView; camLatest = st.latest; camReference = st.reference;
+  const c = st.camera || {};
+  const cam = c.state === 'running' ? `${c.name || 'camera'} at ${Math.round(c.fps || 0)} fps`
+            : c.state === 'off' ? 'no camera set' : (c.state || 'off');
+  const tempo = st.latest?.analysis?.tempo?.ratio;
+  label.textContent = `Swing camera: ${cam}` + (st.latest ? ` · newest: ${[st.latest.shot?.player_name, st.latest.shot?.club].filter(Boolean).join(', ') || 'swing'}` : '')
+                    + (tempo ? ` · tempo ${tempo.toFixed(1)}:1` : '');
+  document.querySelectorAll('.view-opt').forEach(b =>
+    b.classList.toggle('green', String(camView[b.dataset.key]) === b.dataset.val));
+  document.querySelectorAll('.view-tog').forEach(b => b.classList.toggle('green', !!camView[b.dataset.key]));
+  document.getElementById('cam-ghost-op').textContent = `Ghost ${Math.round((camView.ghost_opacity ?? 0.5) * 100)}%`;
+  const fav = !!st.latest?.favorite;
+  document.getElementById('cam-fav').innerHTML = fav ? '&#9733; Favorite' : '&#9734; Favorite';
+  document.getElementById('cam-fav').classList.toggle('green', fav);
+  document.getElementById('cam-ref').classList.toggle('green', !!st.latest && camReference === st.latest.id);
+}
+async function refreshCam() {
+  if (activeTab !== 'camera') return;
+  const st = await fetch(SWINGCAM_BASE + '/api/status', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+  showCam(st);
+}
+setInterval(refreshCam, 1500);
+async function camPost(path, body) {
+  try {
+    const r = await fetch(SWINGCAM_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify(body) });
+    return r.ok ? r.json().catch(() => ({})) : null;
+  } catch { return null; }
+}
+async function setView(key, val) {
+  camView = { ...camView, [key]: val };
+  showCam({ view: camView, latest: camLatest, reference: camReference, camera: {} });
+  await camPost('/api/view', { [key]: val });
+  refreshCam();
+}
+function toggleView(key) { setView(key, !camView[key]); }
+function cycleGhost() {
+  const i = GHOST_STEPS.indexOf(camView.ghost_opacity ?? 0.5);
+  setView('ghost_opacity', GHOST_STEPS[(i + 1) % GHOST_STEPS.length]);
+}
+async function favLatest() {
+  if (!camLatest) return;
+  await camPost(`/api/clips/${camLatest.id}/details`, { favorite: !camLatest.favorite });
+  refreshCam();
+}
+async function refLatest() {
+  if (!camLatest) return;
+  await camPost('/api/reference', { id: camReference === camLatest.id ? null : camLatest.id });
+  refreshCam();
+}
+async function captureNow() {
+  const b = document.getElementById('cam-cap');
+  const r = await camPost('/api/capture', {});
+  b.textContent = r ? 'Saving…' : 'Camera not running';
+  setTimeout(() => { b.textContent = 'Save a clip now'; }, 1800);
+}
 function buildFloorLayouts(floor) {
   const box = document.getElementById('floor-layouts');
   const opts = [['', floor.layout_label || 'Standard'],
@@ -1092,6 +1206,7 @@ function switchTab(name) {
   sendSubscribe(name === 'ui'   ? 'onscreen' : 'onscreen_off');
   activeTab = name;
   if (name === 'score') renderScoreboard();
+  if (name === 'camera') refreshCam();
 }
 
 // ── GSPro dialogs ──────────────────────────────────────────────────────────
@@ -1381,6 +1496,8 @@ fetch('/config', { cache: 'no-store' })
     API = `${location.protocol}//${location.hostname}:${cfg.api_port}`;
     FLOOR_BASE = `${location.protocol}//${location.hostname}:${cfg.floor_port}`;
     if (cfg.scoreboard_port) SCOREBOARD_BASE = `${location.protocol}//${location.hostname}:${cfg.scoreboard_port}`;
+    if (cfg.swingcam_port) SWINGCAM_BASE = `${location.protocol}//${location.hostname}:${cfg.swingcam_port}`;
+    document.getElementById('cam-open').href = SCOREBOARD_BASE + '/replay';
     // the layouts the FLOOR tab offers come from the floor service
     fetch(FLOOR_BASE + '/config', { cache: 'no-store' }).then(r => r.json())
       .then(f => buildFloorLayouts(f.floor)).catch(() => {});

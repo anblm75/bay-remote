@@ -25,6 +25,11 @@ port = 7483
 # [server] port.
 port = 7485
 
+[swingcam]
+# bay-scoreboard's swing camera (swingcam_server.py) on this PC: the CAMERA tab picks what the
+# TV replay shows. Keep equal to its [swingcam] port.
+port = 7487
+
 [screen]
 # GSPro's window title, for finding it to focus it before a keystroke.
 gspro_window_title = "GSPro"

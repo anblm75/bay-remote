@@ -29,7 +29,8 @@ def client_config() -> dict:
     return {"ws_port": cfg.get("server.ws_port"),
             "api_port": cfg.get("api.port"),
             "floor_port": cfg.get("floor.port"),
-            "scoreboard_port": cfg.get("scoreboard.port", 7485)}
+            "scoreboard_port": cfg.get("scoreboard.port", 7485),
+            "swingcam_port": cfg.get("swingcam.port", 7487)}
 
 
 class Handler(webguard.Guard, BaseHTTPRequestHandler):
