@@ -625,6 +625,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <button class="btn" id="range-new" onclick="newRangeSession()" title="Start the range averages again">New range session</button>
       </div>
 
+      <!-- Swing lines (Range): the last swing's club path and face drawn through the ball on the
+           floor until the next ball is down. Held by bay-scoreboard too. -->
+      <div class="section-label">Swing lines in Range (club path and face after each shot)</div>
+      <div class="btn-grid btn-grid-2">
+        <button class="btn swing-opt" data-val="false" onclick="setSwingLines(false)">Off</button>
+        <button class="btn swing-opt" data-val="true"  onclick="setSwingLines(true)">On</button>
+      </div>
+
       <div class="section-label">Shot info</div>
       <div class="btn-grid btn-grid-2" id="floor-layouts"></div>
 
@@ -926,7 +934,7 @@ async function refreshRound() {
     fetch(FLOOR_BASE + '/state').then(r => r.json()).catch(() => null),
   ]);
   showFloor(floor);
-  fetch(SCOREBOARD_BASE + '/mode').then(r => r.json()).then(m => showMode(m.mode)).catch(() => {});
+  fetch(SCOREBOARD_BASE + '/mode').then(r => r.json()).then(m => { showMode(m.mode); showSwingLines(m.swing_lines); }).catch(() => {});
   if (card) scoreData = card;          // a failed request keeps this round's last card
   if (lastState) updateState(lastState);
   if (activeTab === 'score') renderScoreboard();
@@ -964,6 +972,17 @@ async function setMode(mode) {
   try {
     await fetch(SCOREBOARD_BASE + '/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                              body: JSON.stringify({ mode }) });
+  } catch { /* the next poll shows what the server holds */ }
+}
+function showSwingLines(on) {
+  if (typeof on !== 'boolean') return;      // an older bay-scoreboard: leave the buttons unlit
+  document.querySelectorAll('.swing-opt').forEach(b => b.classList.toggle('green', b.dataset.val === String(on)));
+}
+async function setSwingLines(on) {
+  showSwingLines(on);
+  try {
+    await fetch(SCOREBOARD_BASE + '/range/swing-lines', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                          body: JSON.stringify({ on }) });
   } catch { /* the next poll shows what the server holds */ }
 }
 async function newRangeSession() {
