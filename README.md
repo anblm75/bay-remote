@@ -81,6 +81,14 @@ GSPro layout can move its panels.
 Only the minimap and the Q BOMB button (C, then D) use these regions; keys, the rangefinder and
 the RELIEF view follow GSPro's window by themselves.
 
+## The CAMERA view
+
+Picks what the TV's swing replay shows (bay-scoreboard's swing camera, `swingcam_server.py`):
+the newest swing, the camera a few seconds behind, or live; the delay and the replay speed; and
+the overlays (skeleton, grid, drawings, tempo, the reference swing's ghost). Also: favorite the
+newest swing, make it the reference, save a clip now, and open the full replay page. The setting
+is held by the swing camera, so every iPad and the TV agree. Its port is `[swingcam] port`.
+
 ## Network
 
 Listens on your home network, with no password: anything on that network can send GSPro the remote's keys and clicks, and see its screen. Do not
@@ -91,7 +99,8 @@ forward the port or use guest or public Wi-Fi. Web pages outside the suite are r
 ## Used by
 
 [bay-ops](../bay-ops) starts and watches it (`[services.external.ipad]`). Reads bay-api
-(`/v1/state`, `/v1/rounds/{id}/scorecard`) and the floor service (`/config`, `/state`).
+(`/v1/state`, `/v1/rounds/{id}/scorecard`) and the floor service (`/config`, `/state`); sets bay-scoreboard's swing camera view
+(`/api/view`).
 
 ## Licence
 
