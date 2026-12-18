@@ -696,6 +696,21 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       </div>
     </div>
 
+    <!-- RANGE panel: practice. What the TV shows in Range mode (bay-scoreboard /range/view, which
+         the TV's range page polls) and the practice history (bay-scoreboard /range/history),
+         every saved session's numbers by club. -->
+    <div class="panel" id="panel-range">
+      <div class="btn-grid btn-grid-4">
+        <button class="btn rview-opt" data-key="chart" data-val="club" onclick="setRangeView('chart', 'club')">Chart: this club</button>
+        <button class="btn rview-opt" data-key="chart" data-val="all"  onclick="setRangeView('chart', 'all')">Chart: all clubs</button>
+        <button class="btn rview-opt" data-key="tv" data-val="live"    onclick="setRangeView('tv', 'live')">TV: live range</button>
+        <button class="btn rview-opt" data-key="tv" data-val="history" onclick="setRangeView('tv', 'history')">TV: history</button>
+      </div>
+      <div class="section-label" id="range-status">Practice history</div>
+      <iframe id="range-history" title="Practice history"
+              style="flex:1;min-height:420px;width:100%;border:0;border-radius:var(--r);background:#123a2b"></iframe>
+    </div>
+
   </div>
 
   <!-- Tab bar -->
@@ -705,6 +720,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     <button class="tab-btn"        id="tab-score" onclick="switchTab('score')">Score</button>
     <button class="tab-btn"        id="tab-floor" onclick="switchTab('floor')">Floor</button>
     <button class="tab-btn"        id="tab-camera" onclick="switchTab('camera')">Camera</button>
+    <button class="tab-btn"        id="tab-range" onclick="switchTab('range')">Range</button>
   </div>
 
 </div>
@@ -974,6 +990,38 @@ async function newRangeSession() {
     b.textContent = 'Started'; setTimeout(() => { b.textContent = 'New range session'; }, 1500);
   } catch { /* nothing to undo */ }
 }
+// Practice (RANGE tab): the TV's landing chart (the club being hit, or all clubs) and whether the
+// TV shows the live range or the practice history, held by bay-scoreboard (/range/view); below,
+// the history page itself. The club tapped there is the one the TV's history shows.
+let rangeView = {};
+function showRangeView(v) {
+  if (!v) return;
+  rangeView = v;
+  document.querySelectorAll('.rview-opt').forEach(b => b.classList.toggle('green', String(v[b.dataset.key]) === b.dataset.val));
+}
+async function refreshRangeView() {
+  if (activeTab !== 'range') return;
+  const v = await fetch(SCOREBOARD_BASE + '/range/view', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+  document.getElementById('range-status').textContent = v ? 'Practice history' : 'Practice history: the scoreboard is not running';
+  showRangeView(v);
+}
+setInterval(refreshRangeView, 2000);
+async function setRangeView(key, val) {
+  showRangeView({ ...rangeView, [key]: val });
+  try {
+    await fetch(SCOREBOARD_BASE + '/range/view', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                   body: JSON.stringify({ [key]: val }) });
+  } catch { /* the next poll shows what the server holds */ }
+}
+function openRange() {
+  const f = document.getElementById('range-history');
+  if (!f.src) f.src = SCOREBOARD_BASE + '/range/history?embed';
+  refreshRangeView();
+}
+// the history page tells which club was tapped: the TV's history follows it
+addEventListener('message', e => {
+  if (e.data?.type === 'range-club' && e.origin === new URL(SCOREBOARD_BASE).origin) setRangeView('club', e.data.club);
+});
 // Swing camera (CAMERA tab): what the TV's replay shows is held by the swing camera
 // service (bay-scoreboard swingcam_server.py, /api/view), which /replay?tv polls.
 let SWINGCAM_BASE = `${location.protocol}//${location.hostname}:7487`;
@@ -1207,6 +1255,7 @@ function switchTab(name) {
   activeTab = name;
   if (name === 'score') renderScoreboard();
   if (name === 'camera') refreshCam();
+  if (name === 'range') openRange();
 }
 
 // ── GSPro dialogs ──────────────────────────────────────────────────────────
