@@ -150,6 +150,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 /* Panel visibility */
 .panel { display: none; flex-direction: column; gap: var(--gap); height: 100%; overflow-y: auto; }
 .panel.active { display: flex; }
+#panel-camera .btn { min-height: 0; height: auto; padding-top: 14px; padding-bottom: 14px; }  /* all of it on one screen */
 
 /* Bottom tab bar */
 #tab-bar { display: flex; gap: 6px; flex-shrink: 0; }
@@ -659,6 +660,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <button class="btn view-opt" data-key="mode" data-val="replay" onclick="setView('mode', 'replay')">Newest swing</button>
         <button class="btn view-opt" data-key="mode" data-val="delay"  onclick="setView('mode', 'delay')">Delayed live</button>
         <button class="btn view-opt" data-key="mode" data-val="live"   onclick="setView('mode', 'live')">Live</button>
+      </div>
+
+      <div class="section-label">Replay which swings</div>
+      <div class="btn-grid btn-grid-4">
+        <button class="btn view-opt" data-key="hits_only" data-val="true"  onclick="setView('hits_only', true)">Ball hits only</button>
+        <button class="btn view-opt" data-key="hits_only" data-val="false" onclick="setView('hits_only', false)">Every swing</button>
+        <button class="btn view-opt" data-key="loop" data-val="false" onclick="setView('loop', false)">Play once</button>
+        <button class="btn view-opt" data-key="loop" data-val="true"  onclick="setView('loop', true)">Loop</button>
       </div>
 
       <div class="section-label">Delay (seconds behind)</div>
