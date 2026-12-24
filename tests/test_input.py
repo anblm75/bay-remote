@@ -98,5 +98,59 @@ class Socket(unittest.TestCase):
             self.assertEqual(self.talk(origin, self.KEYS), (None, []), origin)
 
 
+class AimMap(unittest.TestCase):
+    """A touch on the iPad's map, as the mouse calls it makes."""
+    RECT = {"left": 1000, "top": 500, "width": 200, "height": 400}
+
+    def setUp(self):
+        self.calls = []
+        api = mock.Mock()
+        api.SetCursorPos.side_effect = lambda pt: self.calls.append(pt)
+        api.mouse_event.side_effect = lambda flag, *_: self.calls.append(
+            {ipad_server.win32con.MOUSEEVENTF_LEFTDOWN: "down", ipad_server.win32con.MOUSEEVENTF_LEFTUP: "up"}[flag])
+        for name, value in (("win32api", api), ("focus_gspro", lambda: True),
+                            ("_rect_of", lambda *_: self.RECT), ("_minimap_held", False)):
+            p = mock.patch.object(ipad_server, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_a_tap_clicks_the_same_place_on_gspros_map(self):
+        ipad_server.minimap_down(0.5, 0.25)
+        ipad_server.minimap_up()
+        self.assertEqual(self.calls, [(1100, 600), "down", "up"])
+
+    def test_a_drag_holds_the_button_and_a_second_finger_does_not_press_again(self):
+        ipad_server.minimap_down(0.5, 0.5)
+        ipad_server.minimap_down(0.6, 0.5)
+        ipad_server.minimap_move(0.75, 0.5)
+        ipad_server.minimap_up()
+        ipad_server.minimap_move(0.1, 0.1)          # the finger is up: the mouse stays
+        self.assertEqual(self.calls, [(1100, 700), "down", (1120, 700), (1150, 700), "up"])
+
+    def test_nothing_is_clicked_when_gspro_cannot_be_brought_to_the_front(self):
+        with mock.patch.object(ipad_server, "focus_gspro", lambda: False):
+            ipad_server.minimap_down(0.5, 0.5)
+            ipad_server.minimap_up()
+        self.assertEqual(self.calls, [])
+
+    def test_a_dropped_connection_releases_the_button(self):
+        class Gone:
+            request = mock.Mock()
+            async def send(self, _): pass
+            async def __aiter__(self):
+                yield json.dumps({"type": "minimap_down", "rx": 0.5, "ry": 0.5})
+                raise ConnectionError
+        with mock.patch.object(ipad_server, "ws_refusal", lambda ws: None), \
+             mock.patch.object(ipad_server, "get_state", lambda: {}):
+            asyncio.run(ipad_server.handler(Gone()))
+        self.assertEqual(self.calls, [(1100, 700), "down", "up"])
+
+    def test_whole_hole_only_zooms_the_map_out(self):
+        typed = []
+        with mock.patch.object(ipad_server, "inject_key", typed.append):
+            ipad_server.whole_hole()
+        self.assertEqual(typed, ["w"] * ipad_server.WHOLE_HOLE_PRESSES)
+
+
 if __name__ == "__main__":
     unittest.main()

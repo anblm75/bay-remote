@@ -54,6 +54,8 @@ gspro_window_title = "GSPro"
 # the space.
 minimap_region = { anchor = "bottom-right", x = 0.013542, y = 0.028819, width = 0.131597, height = 0.214931 }
 minimap_fps = 8
+# Aim on Map opens on the whole hole: Zoom Out (W) is pressed this many times.
+whole_hole_presses = 8
 rangefinder_fps = 10     # needs to keep up with key-repeat movement
 rangefinder_crop = 0.075 # fraction cropped from each edge (about 15% zoom)
 onscreen_fps = 5

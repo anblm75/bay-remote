@@ -2,7 +2,7 @@
 iPad companion WebSocket server — port 8765.
 The iPad page is served by ipad_http.py (same process) at http://<PC-IP>:7484/.
 This process handles real-time state push, keystroke injection, and
-minimap screen capture (streamed to clients subscribed to the Map tab).
+minimap screen capture (streamed to clients with the aim map open).
 
 Protocol (server → client):
   {"type": "state",   "data": {...}}      every second
@@ -38,6 +38,7 @@ GSPRO_WIN = cfg.get("screen.gspro_window_title")
 # ipad_regions.py and config.example.toml).
 MINIMAP_REGION = dict(cfg.get("ipad.minimap_region"))
 MINIMAP_FPS    = cfg.get("ipad.minimap_fps")
+WHOLE_HOLE_PRESSES = cfg.get("ipad.whole_hole_presses")   # Zoom Out presses that show the whole hole
 RF_FPS         = cfg.get("ipad.rangefinder_fps")    # rangefinder capture — needs to keep up with key-repeat movement
 RF_CROP        = cfg.get("ipad.rangefinder_crop")   # crop this fraction from each edge (0.075 × 2 sides ≈ 15% zoom in)
 
@@ -68,7 +69,7 @@ def _capture_frame(sct) -> str | None:
         shot = sct.grab(rect)
         img  = _PIL_Image.frombytes("RGBA", shot.size, shot.bgra, "raw", "BGRA").convert("RGB")
         buf  = _io.BytesIO()
-        img.save(buf, "JPEG", quality=70)
+        img.save(buf, "JPEG", quality=85)      # small, and shown several times its size
         return "data:image/jpeg;base64," + _b64.b64encode(buf.getvalue()).decode()
     except Exception:
         return None
@@ -521,15 +522,21 @@ def _minimap_coords(rx: float, ry: float) -> tuple[int, int] | None:
     )
 
 _minimap_held = False    # the button is down on the map: only then move or release it
+_minimap_pressed_at = 0.0
+MAP_HOVER_S = 0.05       # GSPro reads the mouse once a frame: let it see the pointer arrive,
+MAP_HOLD_S  = 0.12       # and hold a quick tap long enough to be seen as a click
 
 def minimap_down(rx: float, ry: float):
-    global _minimap_held
+    global _minimap_held, _minimap_pressed_at
     pt = _minimap_coords(rx, ry)
     if not pt or not focus_gspro():
         return
     win32api.SetCursorPos(pt)
+    if _minimap_held:                    # a second finger: the button is already down
+        return
+    time.sleep(MAP_HOVER_S)
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
-    _minimap_held = True
+    _minimap_held, _minimap_pressed_at = True, time.monotonic()
 
 def minimap_move(rx: float, ry: float):
     pt = _minimap_coords(rx, ry)
@@ -539,8 +546,14 @@ def minimap_move(rx: float, ry: float):
 def minimap_up():
     global _minimap_held
     if _minimap_held:
+        time.sleep(max(0.0, _minimap_pressed_at + MAP_HOLD_S - time.monotonic()))
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
         _minimap_held = False
+
+def whole_hole():
+    """Zoom GSPro's minimap all the way out: it has a key for one step (W), none for all of it."""
+    for _ in range(WHOLE_HOLE_PRESSES):
+        inject_key("w")
 
 def _rf_coords(rx: float, ry: float) -> tuple[int, int] | None:
     cr = _rf_crop_rect()
@@ -609,7 +622,7 @@ def get_state() -> dict:
 # ── WebSocket handler ─────────────────────────────────────────────────────────
 
 _clients:          set = set()
-_minimap_clients:  set = set()   # clients currently on the Map tab
+_minimap_clients:  set = set()   # clients with the aim map open
 _rf_clients:       set = set()   # clients with rangefinder overlay open
 _onscreen_clients: set = set()   # clients on the UI tab
 
@@ -627,6 +640,7 @@ async def handler(ws):
         await ws.close(1008, "refused")
         return
     _clients.add(ws)
+    on_map = False           # this iPad's finger is on the map
     print(f"[ipad] connected ({len(_clients)})")
     try:
         state = await asyncio.get_event_loop().run_in_executor(None, get_state)
@@ -649,6 +663,7 @@ async def handler(ws):
                     bool(cmd.get("shift")),
                 )
             elif t == "minimap_down":
+                on_map = True
                 await asyncio.get_event_loop().run_in_executor(
                     None, minimap_down,
                     float(cmd.get("rx", 0.5)),
@@ -661,6 +676,7 @@ async def handler(ws):
                     float(cmd.get("ry", 0.5)),
                 )
             elif t == "minimap_up":
+                on_map = False
                 await asyncio.get_event_loop().run_in_executor(None, minimap_up)
             elif t == "rf_down":
                 await asyncio.get_event_loop().run_in_executor(
@@ -680,6 +696,8 @@ async def handler(ws):
                 name = cmd.get("name", "")
                 if name == "qbomb":
                     await asyncio.get_event_loop().run_in_executor(None, qbomb)
+                elif name == "whole_hole":
+                    await asyncio.get_event_loop().run_in_executor(None, whole_hole)
             elif t == "onscreen_click":
                 await asyncio.get_event_loop().run_in_executor(
                     None, onscreen_click,
@@ -718,6 +736,8 @@ async def handler(ws):
     except Exception:
         pass
     finally:
+        if on_map:           # Wi-Fi dropped mid-drag: do not leave the mouse button down
+            await asyncio.get_event_loop().run_in_executor(None, minimap_up)
         _clients.discard(ws)
         _minimap_clients.discard(ws)
         _rf_clients.discard(ws)
