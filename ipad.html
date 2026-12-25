@@ -717,6 +717,17 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
          the TV's range page polls) and the practice history (bay-scoreboard /range/history),
          every saved session's numbers by club. -->
     <div class="panel" id="panel-range">
+      <!-- Who's hitting: each golfer's range sessions are saved to their own history. Picking
+           someone starts a new session for them. -->
+      <div class="section-label">Who's hitting</div>
+      <div id="golfer-btns" style="display:flex;flex-wrap:wrap;gap:var(--gap)"></div>
+      <div id="golfer-new" style="display:none;gap:var(--gap)">
+        <input id="golfer-name" maxlength="30" placeholder="New golfer's name" autocomplete="off"
+               style="flex:1;font:inherit;font-size:18px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--border)"
+               onkeydown="if (event.key === 'Enter') addGolferNow()">
+        <button class="btn green" style="min-width:120px" onclick="addGolferNow()">Add</button>
+        <button class="btn" style="min-width:100px" onclick="showGolferBox(false)">Cancel</button>
+      </div>
       <div class="btn-grid btn-grid-4">
         <button class="btn rview-opt" data-key="chart" data-val="club" onclick="setRangeView('chart', 'club')">Chart: this club</button>
         <button class="btn rview-opt" data-key="chart" data-val="all"  onclick="setRangeView('chart', 'all')">Chart: all clubs</button>
@@ -1027,6 +1038,48 @@ function showRangeView(v) {
   rangeView = v;
   document.querySelectorAll('.rview-opt').forEach(b => b.classList.toggle('green', String(v[b.dataset.key]) === b.dataset.val));
 }
+// Who's hitting (RANGE tab): bay-scoreboard /range/golfers, /range/golfer
+let golferList = [], golferNow = null;
+function showGolfers() {
+  const box = document.getElementById('golfer-btns');
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  box.innerHTML = golferList.map(g => `<button class="btn${golferNow?.id === g.id ? ' green' : ''}" style="flex:1;min-width:130px"
+      onclick="pickGolferNow(${g.id})">${esc(g.name)}</button>`).join('') +
+    `<button class="btn${golferNow ? '' : ' green'}" style="flex:1;min-width:130px" onclick="pickGolferNow(null)">Nobody</button>
+     <button class="btn" style="flex:1;min-width:130px" onclick="showGolferBox(true)">+ New golfer</button>`;
+}
+async function refreshGolfers() {
+  if (activeTab !== 'range') return;
+  const d = await fetch(SCOREBOARD_BASE + '/range/golfers', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+  if (!d) return;
+  const before = JSON.stringify([golferList, golferNow]);
+  golferList = d.golfers || []; golferNow = d.current;
+  if (JSON.stringify([golferList, golferNow]) !== before || !document.getElementById('golfer-btns').children.length) showGolfers();
+}
+async function pickGolferNow(id) {
+  golferNow = id == null ? null : golferList.find(g => g.id === id) || null; showGolfers();
+  await fetch(SCOREBOARD_BASE + '/range/golfer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                   body: JSON.stringify({ id }) }).catch(() => {});
+  refreshGolfers();
+}
+function showGolferBox(on) {
+  document.getElementById('golfer-new').style.display = on ? 'flex' : 'none';
+  document.getElementById('golfer-btns').style.display = on ? 'none' : 'flex';
+  const inp = document.getElementById('golfer-name');
+  if (on) { inp.value = ''; inp.placeholder = "New golfer's name"; inp.focus(); }
+}
+async function addGolferNow() {
+  const inp = document.getElementById('golfer-name'), name = inp.value.trim();
+  if (!name) return showGolferBox(false);
+  try {
+    const r = await fetch(SCOREBOARD_BASE + '/range/golfers', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                                body: JSON.stringify({ name, pick: true }) });
+    const d = await r.json();
+    if (!r.ok) { inp.value = ''; inp.placeholder = d.error || 'Not added'; return; }
+    showGolferBox(false); refreshGolfers();
+  } catch { inp.value = ''; inp.placeholder = 'The scoreboard is not running'; }
+}
+setInterval(refreshGolfers, 3000);
 async function refreshRangeView() {
   if (activeTab !== 'range') return;
   const v = await fetch(SCOREBOARD_BASE + '/range/view', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
@@ -1044,7 +1097,7 @@ async function setRangeView(key, val) {
 function openRange() {
   const f = document.getElementById('range-history');
   if (!f.src) f.src = SCOREBOARD_BASE + '/range/history?embed';
-  refreshRangeView();
+  refreshRangeView(); refreshGolfers();
 }
 // the history page tells which club was tapped: the TV's history follows it
 addEventListener('message', e => {
