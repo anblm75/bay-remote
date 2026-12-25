@@ -539,8 +539,8 @@ def _minimap_coords(rx: float, ry: float) -> tuple[int, int] | None:
 
 _minimap_held = False    # the button is down on the map: only then move or release it
 _minimap_pressed_at = 0.0
-MAP_HOVER_S = 0.05       # GSPro reads the mouse once a frame: let it see the pointer arrive,
-MAP_HOLD_S  = 0.12       # and hold a quick tap long enough to be seen as a click
+MAP_HOVER_S = 0.3        # as win_click: GSPro ignores a press that comes with the pointer, so
+MAP_HOLD_S  = 0.2        # hover first, and hold a quick tap long enough to be seen as a click
 
 def _mouse_to(pt):
     """Move the pointer as a mouse does, with an input event. SetCursorPos only places it, and
