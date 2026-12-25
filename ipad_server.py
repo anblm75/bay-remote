@@ -484,18 +484,34 @@ def find_gspro():
     else:
         print(f"[ipad] WARNING: GSPro window not found; will retry on first keystroke")
 
+def _in_front(hwnd) -> bool:
+    return win32gui.GetForegroundWindow() == hwnd
+
 def focus_gspro() -> bool:
     global _hwnd
+    if _hwnd and not win32gui.IsWindow(_hwnd):      # GSPro was closed or restarted
+        _hwnd = None
     if not _hwnd:
-        _hwnd = win32gui.FindWindow(None, GSPRO_WIN)
-    if _hwnd:
-        try:
-            win32gui.SetForegroundWindow(_hwnd)
-            time.sleep(0.05)
+        _hwnd = win32gui.FindWindow(None, GSPRO_WIN) or None
+    if not _hwnd:
+        print("[ipad] Could not focus GSPro: no window")
+        return False
+    if _in_front(_hwnd):
+        return True
+    # Windows lets a background program change the front window only just after input of its
+    # own, so press and release Alt first.
+    win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
+    win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
+    try:
+        win32gui.SetForegroundWindow(_hwnd)
+    except Exception as e:
+        print(f"[ipad] Could not focus GSPro: {e}")
+        return False
+    for _ in range(10):                             # it takes a moment
+        time.sleep(0.05)
+        if _in_front(_hwnd):
             return True
-        except Exception:
-            _hwnd = None
-    print("[ipad] Could not focus GSPro")
+    print("[ipad] Could not focus GSPro: another window stayed in front")
     return False
 
 # ── Keystroke injection ───────────────────────────────────────────────────────
@@ -523,15 +539,27 @@ def _minimap_coords(rx: float, ry: float) -> tuple[int, int] | None:
 
 _minimap_held = False    # the button is down on the map: only then move or release it
 _minimap_pressed_at = 0.0
-MAP_HOVER_S = 0.05       # GSPro reads the mouse once a frame: let it see the pointer arrive,
-MAP_HOLD_S  = 0.12       # and hold a quick tap long enough to be seen as a click
+MAP_HOVER_S = 0.3        # as win_click: GSPro ignores a press that comes with the pointer, so
+MAP_HOLD_S  = 0.2        # hover first, and hold a quick tap long enough to be seen as a click
+
+def _mouse_to(pt):
+    """Move the pointer as a mouse does, with an input event. SetCursorPos only places it, and
+    a game that reads the mouse's own events does not see that as movement."""
+    m = win32api.GetSystemMetrics
+    left, top = m(win32con.SM_XVIRTUALSCREEN), m(win32con.SM_YVIRTUALSCREEN)
+    width, height = m(win32con.SM_CXVIRTUALSCREEN), m(win32con.SM_CYVIRTUALSCREEN)
+    # The whole desktop is 65536 units each way; half a pixel in, so no rounding moves it.
+    x = ((pt[0] - left) * 65536 + 32768) // width
+    y = ((pt[1] - top) * 65536 + 32768) // height
+    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE
+                         | win32con.MOUSEEVENTF_VIRTUALDESK, x, y)
 
 def minimap_down(rx: float, ry: float):
     global _minimap_held, _minimap_pressed_at
     pt = _minimap_coords(rx, ry)
     if not pt or not focus_gspro():
         return
-    win32api.SetCursorPos(pt)
+    _mouse_to(pt)
     if _minimap_held:                    # a second finger: the button is already down
         return
     time.sleep(MAP_HOVER_S)
@@ -541,7 +569,7 @@ def minimap_down(rx: float, ry: float):
 def minimap_move(rx: float, ry: float):
     pt = _minimap_coords(rx, ry)
     if pt and _minimap_held:
-        win32api.SetCursorPos(pt)
+        _mouse_to(pt)
 
 def minimap_up():
     global _minimap_held
