@@ -104,11 +104,11 @@ class AimMap(unittest.TestCase):
 
     def setUp(self):
         self.calls = []
+        self.real_mouse_to = ipad_server._mouse_to
         api = mock.Mock()
-        api.SetCursorPos.side_effect = lambda pt: self.calls.append(pt)
         api.mouse_event.side_effect = lambda flag, *_: self.calls.append(
             {ipad_server.win32con.MOUSEEVENTF_LEFTDOWN: "down", ipad_server.win32con.MOUSEEVENTF_LEFTUP: "up"}[flag])
-        for name, value in (("win32api", api), ("focus_gspro", lambda: True),
+        for name, value in (("win32api", api), ("focus_gspro", lambda: True), ("_mouse_to", self.calls.append),
                             ("_rect_of", lambda *_: self.RECT), ("_minimap_held", False)):
             p = mock.patch.object(ipad_server, name, value)
             p.start()
@@ -150,6 +150,42 @@ class AimMap(unittest.TestCase):
         with mock.patch.object(ipad_server, "inject_key", typed.append):
             ipad_server.whole_hole()
         self.assertEqual(typed, ["w"] * ipad_server.WHOLE_HOLE_PRESSES)
+
+    def test_the_pointer_lands_on_the_pixel_on_any_desktop(self):
+        for left, width, x in ((0, 5760, 1767), (-1920, 5760, -1), (0, 1920, 1919), (-4320, 7200, -4320)):
+            sent = []
+            size = {ipad_server.win32con.SM_XVIRTUALSCREEN: left, ipad_server.win32con.SM_YVIRTUALSCREEN: 0,
+                    ipad_server.win32con.SM_CXVIRTUALSCREEN: width, ipad_server.win32con.SM_CYVIRTUALSCREEN: 1080}
+            with mock.patch.object(ipad_server, "win32api", mock.Mock(
+                    GetSystemMetrics=size.get, mouse_event=lambda _f, *at: sent.extend(at))):
+                self.real_mouse_to((x, 818))
+            self.assertEqual((sent[0] * width // 65536 + left, sent[1] * 1080 // 65536), (x, 818))
+
+
+class Focus(unittest.TestCase):
+    """GSPro is brought to the front from a service that is itself in the background."""
+    def focus(self, front, exists=True, refuse=False):
+        gui = mock.Mock()
+        state = {"front": front}
+        gui.IsWindow.return_value = exists
+        gui.FindWindow.return_value = 7 if exists else 0
+        gui.GetForegroundWindow.side_effect = lambda: state["front"]
+        gui.SetForegroundWindow.side_effect = OSError("refused") if refuse else lambda h: state.update(front=h)
+        with mock.patch.object(ipad_server, "win32gui", gui), mock.patch.object(ipad_server, "_hwnd", 7), \
+             mock.patch.object(ipad_server, "win32api", mock.Mock()) as api, mock.patch.object(ipad_server.time, "sleep"):
+            return ipad_server.focus_gspro(), api.keybd_event.call_count, ipad_server._hwnd
+
+    def test_already_in_front_is_left_alone(self):
+        self.assertEqual(self.focus(front=7), (True, 0, 7))
+
+    def test_behind_another_window_it_is_brought_forward(self):
+        self.assertEqual(self.focus(front=3), (True, 2, 7))
+
+    def test_a_refusal_drops_the_input_but_keeps_the_window(self):
+        self.assertEqual(self.focus(front=3, refuse=True), (False, 2, 7))
+
+    def test_gspro_closed(self):
+        self.assertEqual(self.focus(front=3, exists=False), (False, 0, None))
 
 
 if __name__ == "__main__":
