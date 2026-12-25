@@ -81,6 +81,15 @@ GSPro layout can move its panels.
 Only the minimap and the Q BOMB button (C, then D) use these regions; keys, the rangefinder and
 the RELIEF view follow GSPro's window by themselves.
 
+## Aim on Map
+
+The green button on the PLAY tab opens GSPro's own minimap over the page, as large as the tablet
+allows, zoomed out to the whole hole (`whole_hole_presses` in `config.example.toml`). A touch presses
+the mouse at the same place on GSPro's map, and a drag moves it. The map is only streamed while it
+is open, and it closes by itself when the RELIEF view is needed. It shows `minimap_region`: keep
+GSPro's minimap at its normal size (not expanded or collapsed) and at the bottom right, or set the
+region as above.
+
 ## The CAMERA view
 
 Picks what the TV's swing replay shows (bay-scoreboard's swing camera, `swingcam_server.py`):

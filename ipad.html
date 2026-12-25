@@ -158,6 +158,28 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .tab-btn.active { background: var(--blue-d); border-color: var(--blue); color: var(--blue); }
 .tab-btn:active { opacity: 0.6; }
 
+/* Aim map: GSPro's own minimap, full screen, touched to aim */
+#aim-map {
+  position: fixed; inset: 0; z-index: 150;
+  background: var(--bg); display: none; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#aim-map.open { display: flex; }
+#am-head { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-shrink: 0; font-size: 18px; font-weight: 600; }
+#am-info { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#am-done { height: 48px; padding: 0 28px; border: none; border-radius: 999px; background: #fff; color: #163a2c; font-size: 18px; font-weight: 600; }
+#am-body { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 0 14px 14px; }
+#am-keys { width: 30%; max-width: 320px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+#am-keys .mbtn { height: auto; min-height: 0; font-size: 19px; }
+#am-keys .am-reset { grid-column: 1 / -1; }
+@media (orientation: portrait) {
+  #am-body { flex-direction: column; }
+  #am-keys { width: 100%; max-width: none; height: 200px; grid-template-columns: repeat(6, 1fr); }
+  #am-keys .mbtn, #am-keys .am-reset { grid-column: span 2; }
+  #am-keys .mbtn.wide { grid-column: span 6; }
+  #am-keys .mbtn.half { grid-column: span 3; }
+}
+
 /* RF overlay */
 #rf-overlay {
   position: fixed; inset: 0; z-index: 200;
@@ -439,9 +461,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   <!-- Panels -->
   <div id="panels">
 
-    <!-- PLAY panel: every control on one screen, no map and no scrolling. GSPro's own
-         screen shows the course, so the minimap is not streamed (its elements stay,
-         hidden, for the code that would fill them). -->
+    <!-- PLAY panel: every control on one screen, no scrolling. The course map is
+         not here: Aim on Map opens it over the page (#aim-map), and only then is it streamed. -->
     <div class="panel active" id="panel-play">
 
       <div id="pad-info">
@@ -457,7 +478,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       </div>
 
       <div id="pad">
-        <div class="pad-col" style="--rows:4">
+        <div class="pad-col" style="--rows:5">
           <div class="sec" style="--share:1"><div class="section-label">Tee box</div>
             <div class="sec-grid" style="--c:2">
               <button class="mbtn" onclick="key('c')">◀ Tee L</button>
@@ -469,8 +490,9 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
               <button class="mbtn"      onclick="key('u')">Putter</button>
               <button class="mbtn blue" onclick="key('k')">Club Dn</button>
             </div></div>
-          <div class="sec" style="--share:1"><div class="section-label">Map</div>
+          <div class="sec" style="--share:2"><div class="section-label">Map</div>
             <div class="sec-grid" style="--c:3">
+              <button class="mbtn green wide" onclick="openAimMap()">Aim on Map<span class="sub">see the whole hole, touch to aim</span></button>
               <button class="mbtn" onclick="key('q')">Zoom In +</button>
               <button class="mbtn" onclick="key('s')">Expand</button>
               <button class="mbtn" onclick="key('w')">Zoom Out −</button>
@@ -548,12 +570,6 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
               <button class="mbtn" onclick="key('0')">Hole ▶</button>
             </div></div>
         </div>
-      </div>
-
-      <div hidden>
-        <img id="minimap-img" alt="">
-        <div id="map-no-signal"></div>
-        <div id="map-touch-layer"></div>
       </div>
     </div>
 
@@ -760,6 +776,30 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   <div style="font-size:14px;color:#999;max-width:260px">Too many inputs detected. Releasing all controls — will resume automatically.</div>
 </div>
 
+<!-- Aim map: GSPro's minimap as large as the tablet allows. A touch is a mouse press at the
+     same place on GSPro's own map, a drag moves it. -->
+<div id="aim-map">
+  <div id="am-head">
+    <span id="am-info">Touch the map to aim</span>
+    <button id="am-done" onclick="closeAimMap()">Done</button>
+  </div>
+  <div id="am-body">
+    <div id="map-container">
+      <img id="minimap-img" alt="GSPro's map of the hole">
+      <div id="map-no-signal">Waiting for GSPro's map…<small>GSPro has to be open, with a round on</small></div>
+      <div id="map-touch-layer"></div>
+    </div>
+    <div id="am-keys">
+      <button class="mbtn green wide" onclick="macro('whole_hole')">Whole Hole</button>
+      <button class="mbtn half" onclick="key('q')">Zoom In +</button>
+      <button class="mbtn half" onclick="key('w')">Zoom Out −</button>
+      <div class="mbtn arrow" ontouchstart="startAim('left')"  ontouchend="stopAim()" ontouchcancel="stopAim()" onmousedown="startAim('left')"  onmouseup="stopAim()">◀</div>
+      <div class="mbtn arrow" ontouchstart="startAim('right')" ontouchend="stopAim()" ontouchcancel="stopAim()" onmousedown="startAim('right')" onmouseup="stopAim()">▶</div>
+      <button class="mbtn am-reset" onclick="key('a')">Reset Aim</button>
+    </div>
+  </div>
+</div>
+
 <!-- RF fullscreen overlay -->
 <div id="rf-overlay">
   <div id="rf-header">
@@ -791,7 +831,7 @@ function connect() {
   ws = new WebSocket(WS_URL);
   ws.onopen = () => {
     document.getElementById('conn-dot').className = 'live';
-    sendSubscribe('minimap_off');   // the course is on GSPro's screen; the pad has no map
+    sendSubscribe(aimMapOpen ? 'minimap' : 'minimap_off');
   };
   ws.onclose = () => {
     document.getElementById('conn-dot').className = 'err';
@@ -801,7 +841,7 @@ function connect() {
   ws.onmessage = (e) => {
     try {
       const msg = JSON.parse(e.data);
-      if (msg.type === 'state')    { followPrompt(msg.data.prompt); updateState(msg.data); }
+      if (msg.type === 'state')    { followPrompt(msg.data.prompt); updateState(msg.data); showAimInfo(); }
       if (msg.type === 'minimap')  updateMinimap(msg.img);
       if (msg.type === 'rf')       updateRF(msg.img);
       if (msg.type === 'onscreen') updateOnscreen(msg.frames);
@@ -1243,14 +1283,49 @@ function renderScoreboard() {
   tbody.innerHTML = hdr + rows;
 }
 
-// ── Minimap display ────────────────────────────────────────────────────────
+// ── Aim map ────────────────────────────────────────────────────────────────
+// Opened from the Play tab. The map is only streamed while this is open.
+
+let aimMapOpen = false;
+let _mapStale  = null;   // no picture for a while: say so, rather than leave an old map to aim on
+
+function openAimMap() {
+  aimMapOpen = true;
+  mapSignal(false);
+  showAimInfo();
+  document.getElementById('aim-map').classList.add('open');
+  sendSubscribe('minimap');
+  macro('whole_hole');
+}
+function closeAimMap() {
+  if (!aimMapOpen) return;
+  aimMapOpen = false;
+  clearTimeout(_mapStale);
+  stopAim();
+  mapSend('minimap_up', {});
+  document.getElementById('aim-map').classList.remove('open');
+  sendSubscribe('minimap_off');
+}
+
+// Hole, par, lie and distance, as the Play tab shows them.
+function showAimInfo() {
+  if (!aimMapOpen) return;
+  const parts = ['map-hole', 'map-par', 'ph-player', 'map-lie', 'map-dtp']
+    .map(id => document.getElementById(id).textContent.trim()).filter(t => t && t !== '\u2014');
+  document.getElementById('am-info').textContent = parts.join('  ·  ') || 'Touch the map to aim';
+}
+
+function mapSignal(on) {
+  document.getElementById('minimap-img').style.display   = on ? 'block' : 'none';
+  document.getElementById('map-no-signal').style.display = on ? 'none' : 'flex';
+}
 
 function updateMinimap(dataUrl) {
-  const img   = document.getElementById('minimap-img');
-  const noSig = document.getElementById('map-no-signal');
-  img.src            = dataUrl;
-  img.style.display  = 'block';
-  noSig.style.display = 'none';
+  if (!aimMapOpen) return;
+  document.getElementById('minimap-img').src = dataUrl;
+  mapSignal(true);
+  clearTimeout(_mapStale);
+  _mapStale = setTimeout(() => mapSignal(false), 3000);
 }
 
 // ── Map tap-to-aim ─────────────────────────────────────────────────────────
@@ -1305,6 +1380,10 @@ function onMapMove(e) {
 }
 function onMapEnd(e) {
   e.preventDefault();
+  // Where the finger left the map: the throttle above may have dropped the last move.
+  const t = e.changedTouches ? e.changedTouches[0] : e;
+  const c = mapCoords(t.clientX, t.clientY);
+  if (c) mapSend('minimap_move', c);
   mapSend('minimap_up', {});
 }
 
@@ -1355,6 +1434,7 @@ function followPrompt(p) {
   if (p) {
     if (!PROMPT_TABS[p.kind]) return;
     hz.classList.add('wanted');
+    closeAimMap();                       // it would cover the options
     if (activeTab !== 'ui') {
       if (promptReturnTab === null) promptReturnTab = activeTab;
       switchTab('ui');
